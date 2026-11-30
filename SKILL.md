@@ -2,7 +2,7 @@
 name: antigravity-setup
 description: 全自动检测并引导用户从 0 到 1 完成 Google Antigravity 的安装、账号地区合规、登录排障与订阅配置。当用户需要安装 Antigravity、检测本地网络/TUN 与出口 IP、核查或修改 Google 服务条款地区与付款资料、排查 User location is not supported 或 Verify your account 等登录拦截，或选择 Google AI Pro/Ultra 订阅并领取开发者赠金时触发。不要用于普通代码编写、与 Antigravity 无关的代理软件配置，或普通 Google 账号日常使用问题。
 license: MIT
-compatibility: 适用于 macOS、Linux 与 Windows（macOS 已完成端到端实测，Windows 与 Linux 待实机验证）；本地诊断仅使用系统自带只读命令，浏览器核查优先使用 ego-browser，未安装时自动降级为宿主内置 browser 子 Agent。
+compatibility: 项目已报告完成 macOS 端到端实测；Windows 检测待实机验证；Linux 为实验性支持，部分命令与应用路径仍需适配。本地诊断使用系统只读命令；浏览器核查优先使用 ego-browser，否则依赖 Antigravity 内置 browser 子 Agent，其他宿主需适配与验证。
 metadata:
   version: "0.1.0"
 ---
