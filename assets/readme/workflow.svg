@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="300" viewBox="0 0 1200 300"
+     role="img" aria-labelledby="wf-title wf-desc">
+  <title id="wf-title">4u-antigravity-setup 五步端到端工作流</title>
+  <desc id="wf-desc">从 Step 0 本地只读诊断、Step 1 浏览器登录态与地区核查、Step 2 清单汇报、Step 3 登录排障到 Step 4-5 订阅赠金与防封提醒的五步流程。</desc>
+
+  <rect width="1200" height="300" rx="20" fill="#0F172A"/>
+
+  <text x="48" y="50" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="24" font-weight="700" fill="#F8FAFC">端到端 5 步自动引导流程</text>
+  <text x="356" y="50" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#94A3B8">能自动查的全量查完 · 仅在人工卡点暂停</text>
+
+  <!-- Connectors -->
+  <path d="M 248 168 L 270 168" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 476 168 L 498 168" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 704 168 L 726 168" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 932 168 L 954 168" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(44 82)">
+    <rect width="204" height="176" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#38BDF8">STEP 0</text>
+    <text x="20" y="68" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">本地只读诊断</text>
+    <text x="20" y="106" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">检测出口 IP 与</text>
+    <text x="20" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">TUN 虚拟网卡</text>
+    <text x="20" y="158" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#94A3B8">定位客户端目录</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(272 82)">
+    <rect width="204" height="176" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#38BDF8">STEP 1</text>
+    <text x="20" y="68" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">浏览器自动查</text>
+    <text x="20" y="106" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">未登录直达登录</text>
+    <text x="20" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">读取条款地区与</text>
+    <text x="20" y="158" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#94A3B8">Google One 订阅</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(500 82)">
+    <rect width="204" height="176" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#10B981">STEP 2</text>
+    <text x="20" y="68" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">一次性报清单</text>
+    <text x="20" y="106" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">全量绿灯 / 红灯</text>
+    <text x="20" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">预填改区表单</text>
+    <text x="20" y="158" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#94A3B8">仅待你确认提交</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(728 82)">
+    <rect width="204" height="176" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#F59E0B">STEP 3</text>
+    <text x="20" y="68" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">登录拦截排障</text>
+    <text x="20" y="106" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">定位地区报错</text>
+    <text x="20" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">Google App 扫码</text>
+    <text x="20" y="158" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#94A3B8">或 Cloud Shell</text>
+  </g>
+
+  <!-- Step 5 -->
+  <g transform="translate(956 82)">
+    <rect width="200" height="176" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#10B981">STEP 4–5</text>
+    <text x="20" y="68" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">订阅与赠金</text>
+    <text x="20" y="106" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">Pro / Ultra 定档</text>
+    <text x="20" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#CBD5E1">领每月官方赠金</text>
+    <text x="20" y="158" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="18" fill="#94A3B8">三条防封提醒</text>
+  </g>
+</svg>
