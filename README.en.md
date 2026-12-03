@@ -1,4 +1,4 @@
-# 4u Antigravity Setup
+# Antigravity Setup
 
 [简体中文](./README.md) | **English**
 
@@ -11,13 +11,13 @@ The agent performs the checks available through its shell and browser tools, the
 Ask your agent:
 
 ```text
-Install this skill: https://github.com/4u-jimmy/4u-antigravity-setup
+Install this skill: https://github.com/jimmypeng-ai/antigravity-setup
 ```
 
 Or use the Skills CLI:
 
 ```bash
-npx skills add 4u-jimmy/4u-antigravity-setup
+npx skills add jimmypeng-ai/antigravity-setup
 ```
 
 The skill itself does not require an API key. Node.js is needed only for the optional `npx` installation method. You can also copy this repository's skill files into the skills directory supported by your agent.
@@ -70,6 +70,6 @@ The workflow pauses when the user needs to sign in, complete verification, submi
 
 ## Feedback
 
-If a check fails or a Google page changes, [open an issue](https://github.com/4u-jimmy/4u-antigravity-setup/issues). Include your operating system, agent, the step that failed, and a redacted error message. Do not include passwords, session cookies, payment details, or verification codes.
+If a check fails or a Google page changes, [open an issue](https://github.com/jimmypeng-ai/antigravity-setup/issues). Include your operating system, agent, the step that failed, and a redacted error message. Do not include passwords, session cookies, payment details, or verification codes.
 
 This is an independent community project and is not affiliated with or endorsed by Google. Google Antigravity and other product names belong to their respective owners.

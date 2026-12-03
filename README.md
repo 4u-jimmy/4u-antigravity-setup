@@ -1,9 +1,9 @@
 <p align="center">
   <img src="./assets/readme/hero.svg" width="100%"
-       alt="4u-antigravity-setup — Google Antigravity 全自动安装、地区合规、登录排障与订阅配置 Agent Skill">
+       alt="antigravity-setup — Google Antigravity 全自动安装、地区合规、登录排障与订阅配置 Agent Skill">
 </p>
 
-# 4u Antigravity Setup
+# Antigravity Setup
 
 **简体中文** | [English](./README.en.md)
 
@@ -31,13 +31,13 @@ Skill 本身无需填写额外的 API Key；执行检查仍需要宿主提供命
 直接把下面这句话发给你的 Agent：
 
 ```text
-请帮我安装这个 Skill：https://github.com/4u-jimmy/4u-antigravity-setup
+请帮我安装这个 Skill：https://github.com/jimmypeng-ai/antigravity-setup
 ```
 
 ### 2. 使用命令安装
 
 ```bash
-npx skills add 4u-jimmy/4u-antigravity-setup
+npx skills add jimmypeng-ai/antigravity-setup
 ```
 
 > 若本机未安装 Node.js（`npx` 仅用于可选的命令安装，并非本 Skill 的运行依赖），也可以直接手动克隆到你的 Agent Skills 目录（例如 `~/.agents/skills/antigravity-setup`）。
@@ -59,7 +59,7 @@ npx skills add 4u-jimmy/4u-antigravity-setup
 
 <p align="center">
   <img src="./assets/readme/workflow.svg" width="100%"
-       alt="4u-antigravity-setup 五步端到端工作流：本地只读诊断、浏览器自动查、一次性报清单、登录拦截排障、订阅与赠金">
+       alt="antigravity-setup 五步端到端工作流：本地只读诊断、浏览器自动查、一次性报清单、登录拦截排障、订阅与赠金">
 </p>
 
 与传统图文教程相比，本 Skill 将重复检测脚本化，并通过状态机自动推进到当前第一个人工卡点：
@@ -97,7 +97,7 @@ npx skills add 4u-jimmy/4u-antigravity-setup
 本仓库目录结构如下：
 
 ```text
-4u-antigravity-setup/
+antigravity-setup/
 ├── README.md
 ├── README.en.md
 ├── SKILL.md
