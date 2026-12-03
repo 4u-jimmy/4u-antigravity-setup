@@ -62,11 +62,14 @@ npx skills add 4u-jimmy/4u-antigravity-setup
        alt="4u-antigravity-setup 五步端到端工作流：本地只读诊断、浏览器自动查、一次性报清单、登录拦截排障、订阅与赠金">
 </p>
 
-与传统图文教程相比，本 Skill 把可自动化的检测全部交给 Agent 执行：
+与传统图文教程相比，本 Skill 将重复检测脚本化，并通过状态机自动推进到当前第一个人工卡点：
 
+- **确定性本地预检脚本（`scripts/preflight.py`）**：零第三方依赖（仅用 Python 3 标准库），一次输出结构化 JSON（系统、出口 IP、TUN 路由、客户端目录、浏览器引擎），自动区分「终端沙盒无网」与「代理未通」。
 - **登录态优先**：检测到浏览器未登录或触发 Google 身份重验证时，立即停在登录页并引导登录，避免先输出一堆无效报错。
-- **按浏览器能力自动分流**：本机装有 `ego-browser` 时优先复用已登录会话并自动读取 `payments.google.com`；未安装时依赖 Antigravity 内置 `browser` 子 Agent，且主动避开会被安全策略拦截的支付页域名。
-- **沙盒断网防误判**：区分「终端沙盒无网」与「代理未通」，结合虚拟网卡路由与浏览器实测综合判定。
+- **双引擎浏览器适配（没有 `ego-browser` 也能跑通）**：
+  - **已装 `ego-browser`**：直接运行 `scripts/ego_probe.mjs` 一次读完服务条款地区、Google One 套餐、付款资料与开发者赠金状态。
+  - **未装 `ego-browser`（默认路径）**：使用宿主内置 `browser` 子 Agent 查完服务条款地区、Google One 全档位套餐与 `me.developers.google.com/benefits` 赠金页；遇到会被内置浏览器拦截的 `payments.google.com` 或支付结账页时，通过白名单脚本 `scripts/open_url.py` 直接在用户本机日常浏览器拉起对应页面。
+  - **纯 CLI 宿主**：同样可运行 `scripts/preflight.py` 并通过 `scripts/open_url.py` 逐步拉起官方页面推进闭环。
 
 ---
 
@@ -74,31 +77,38 @@ npx skills add 4u-jimmy/4u-antigravity-setup
 
 | 项目 | 说明 |
 | :--- | :--- |
-| **支持平台** | 项目已报告完成 macOS 端到端实测；Windows 检测待实机验证；Linux 为实验性支持，部分命令与应用路径仍需适配 |
-| **本地依赖** | 仅使用系统自带只读命令（`uname`、`curl`、`netstat`、`ls` / PowerShell `Get-NetAdapter` 等），无需额外运行时 |
-| **浏览器能力** | 优先使用 `ego-browser`；未安装时依赖 Antigravity 内置 `browser` 子 Agent。其他宿主需适配与验证。不支持直接读取用户日常外部 Chrome 会话（可直接截图提供） |
-| **配置与密钥** | Skill 不要求提交密码、Cookie 或银行卡明文；账号登录与付款在官方页面由用户操作。宿主 Agent 和浏览器工具的数据处理取决于各自设置与政策 |
-| **数据去向** | 本地网络检测仅请求 `https://ipinfo.io/json` 获取出口地区；浏览器核查仅访问 Google 官方域名（`policies.google.com`、`one.google.com`、`payments.google.com`、`myaccount.google.com`、`console.cloud.google.com`、`antigravity.google`） |
+| **支持平台** | macOS 已完成端到端实测（含 `ego-browser` 与无 `ego-browser` 双路径）；Windows 与 Linux 已内置跨平台 Python 3 标准库脚本，待更多实机验证 |
+| **本地依赖** | Python 3.10+ 标准库（`scripts/preflight.py`、`scripts/open_url.py`）与系统自带只读网络命令，无需额外 `pip` / `npm` 运行时依赖 |
+| **浏览器能力** | 有 `ego-browser` 时全自动覆盖全部页面；无 `ego-browser` 时依赖宿主内置 `browser` 子 Agent + 系统默认浏览器兜底支付页；纯 CLI 宿主通过 `open_url.py` 配合系统浏览器使用 |
+| **配置与密钥** | Skill 不要求提交密码、Cookie 或银行卡明文；账号登录、改区提交、付款与绑定结算账号均在官方页面由用户完成 |
+| **数据去向** | 本地预检仅请求 `https://ipinfo.io/json`；浏览器核查与 `open_url.py` 仅允许访问白名单内的官方域名（`antigravity.google`、`policies.google.com`、`one.google.com`、`payments.google.com`、`myaccount.google.com`、`console.cloud.google.com`、`developers.google.com`、`me.developers.google.com`、`accounts.google.com`） |
 
 ---
 
 ## 适用边界
 
-- **适用**：安装与启动 Google Antigravity、排查地区/TUN/登录验证报错、核查或申请 Google 账号改区、选择 Google AI 订阅档位与领取开发者赠金。
+- **适用**：安装与启动 Google Antigravity、排查地区/TUN/登录验证报错、核查或申请 Google 账号改区、开通 Google AI Pro / Ultra 订阅与激活每月开发者赠金（`me.developers.google.com/benefits`）。
 - **不适用**：日常代码开发、与 Antigravity 无关的代理软件进阶规则编写、普通 Google 账号日常使用咨询，或任何违规反代 OAuth / 低价灰产代充操作。
 
 ---
 
-## 本地校验与排查
+## 本地校验与测试
 
 本仓库目录结构如下：
 
 ```text
 4u-antigravity-setup/
 ├── README.md
+├── README.en.md
 ├── SKILL.md
 ├── LICENSE
 ├── .gitignore
+├── scripts/
+│   ├── preflight.py       # 跨平台只读环境预检（JSON / Markdown）
+│   ├── open_url.py        # 官方白名单 URL 系统浏览器安全拉起
+│   └── ego_probe.mjs      # ego-browser 状态机探测脚本
+├── tests/
+│   └── test_preflight.py  # 预检与白名单单元测试
 ├── assets/readme/
 │   ├── hero.svg
 │   └── workflow.svg
@@ -108,7 +118,14 @@ npx skills add 4u-jimmy/4u-antigravity-setup
     └── subscription-and-safety.md
 ```
 
-如在修改后需要做结构与发布校验，可使用 `oil-skill-creator` 提供的校验脚本：
+运行本地单元测试与只读预检：
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 scripts/preflight.py
+```
+
+使用 `oil-skill-creator` 运行公开校验：
 
 ```bash
 python3 /path/to/oil-skill-creator/scripts/validate_skill.py . --public --strict

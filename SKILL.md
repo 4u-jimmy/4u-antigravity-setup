@@ -1,131 +1,104 @@
 ---
 name: antigravity-setup
-description: 全自动检测并引导用户从 0 到 1 完成 Google Antigravity 的安装、账号地区合规、登录排障与订阅配置。当用户需要安装 Antigravity、检测本地网络/TUN 与出口 IP、核查或修改 Google 服务条款地区与付款资料、排查 User location is not supported 或 Verify your account 等登录拦截，或选择 Google AI Pro/Ultra 订阅并领取开发者赠金时触发。不要用于普通代码编写、与 Antigravity 无关的代理软件配置，或普通 Google 账号日常使用问题。
+description: 全自动状态机引导用户从 0 到 1 完成 Google Antigravity 的安装、账号地区合规、登录排障、Google AI Pro/Ultra 订阅与每月开发者赠金激活。当用户需要安装或配置 Antigravity、检测本地网络/TUN 与出口 IP、核查或申请 Google 服务条款改区、排查 User location is not supported 或 Verify your account 等登录拦截、开通 Google AI 订阅或领取开发者云赠金时触发。不要用于普通代码编写、与 Antigravity 无关的代理软件配置，或普通 Google 账号日常使用问题。
 license: MIT
-compatibility: 项目已报告完成 macOS 端到端实测；Windows 检测待实机验证；Linux 为实验性支持，部分命令与应用路径仍需适配。本地诊断使用系统只读命令；浏览器核查优先使用 ego-browser，否则依赖 Antigravity 内置 browser 子 Agent，其他宿主需适配与验证。
+compatibility: 已在 macOS 完成端到端实测（含 ego-browser 与无 ego-browser 内置浏览器双路径）；Windows 与 Linux 已内置跨平台 Python 3 标准库诊断脚本，待更多实机验证。支持双引擎浏览器适配：有 ego-browser 时自动探测全部页面；无 ego-browser 时使用宿主内置 browser 子 Agent + 本机默认浏览器兜底支付页，纯 CLI 宿主同样可通过 open_url.py 逐步拉起官方页面。
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
-# Antigravity 全自动安装、检测与订阅向导
+# Antigravity 全自动安装与订阅状态机
 
-本 Skill 的核心原则是**全自动检测、零手动脚本、精准停在卡点**：
-- **禁止甩链接让用户自己打开网页查状态**，也**禁止让用户自己去确认 TUN 开没开、写脚本排查**。
-- 只要能通过本地命令或浏览器（优先使用 `ego-browser` 复用用户已登录会话；若无则使用内置 `browser` 子 Agent）自动检查的项目，Agent 必须**一次性全部查完**，最后直接给出「✅ 已满足 / ❌ 不满足」清单。
-- 仅在发现**某项条件不满足**，或遇到**登录 / 扫码验证 / 提交改区表单 / 绑卡付款**时，暂停并明确告诉用户：**哪里不满足、去当前打开的哪个页面/软件里改什么**。
+核心原则：**确定性脚本预检 → 状态机自动推进 → 仅在人工卡点精准暂停 → 操作后自动复测闭环**。
+- 禁止甩一堆链接或排查命令让用户自己折腾；能用脚本和浏览器查完的必须一次查完。
+- 人工确认边界固定为 4 处：Google 账号登录/2FA、点击改区最终提交、填写银行卡与点击最终扣款、在开发者权益页确认绑定结算账号。
 
 ---
 
-## Step 0：本地环境与网络自动诊断（全自动执行）
+## Phase 0：脚本化本地预检（全自动，零手动命令）
 
-先根据用户描述判断切入点（从零检查 / 已遇特定报错）。对于任何涉及环境、网络或安装的问题，立即执行对应系统的全量只读检测（禁止修改用户配置）：
+立即运行本 Skill 自带的跨平台只读脚本（仅依赖 Python 3 标准库，不修改任何系统配置）：
 
-### macOS / Linux 检测命令
 ```bash
-echo "=== OS ===" && uname -sm
-echo "=== Egress IP ===" && curl -sS --max-time 6 https://ipinfo.io/json || echo "ipinfo unreachable"
-echo "=== TUN Status ===" && netstat -rn -f inet | grep -E '^(default|0/1|128\.0/1)' | grep -E 'utun|tun' || echo "no utun route detected"
-echo "=== Antigravity App ===" && ls -d /Applications/Antigravity.app ~/Applications/Antigravity.app ~/Desktop/Antigravity.app 2>/dev/null || echo "not found"
-echo "=== Ego Browser ===" && which ego-browser 2>/dev/null || echo "ego-browser not found"
+python3 scripts/preflight.py --json
 ```
 
-### Windows (PowerShell) 检测命令
-```powershell
-Write-Output "=== OS ==="
-[System.Environment]::OSVersion.VersionString
-Write-Output "=== Egress IP ==="
-try { (Invoke-RestMethod -Uri "https://ipinfo.io/json" -TimeoutSec 6) | ConvertTo-Json -Compress } catch { "ipinfo unreachable" }
-Write-Output "=== TUN Status ==="
-Get-NetAdapter | Where-Object {$_.InterfaceDescription -match 'Wintun|Clash|Mihomo|TAP|WireGuard' -and $_.Status -eq 'Up'} | Select-Object Name, InterfaceDescription, Status
-Write-Output "=== Antigravity App ==="
-Get-ChildItem "$env:LOCALAPPDATA\Programs\Antigravity\Antigravity.exe", "$env:ProgramFiles\Antigravity\Antigravity.exe" -ErrorAction SilentlyContinue | Select-Object FullName
-Write-Output "=== Ego Browser ==="
-Get-Command ego-browser -ErrorAction SilentlyContinue | Select-Object Source
-```
+> Windows 若无 `python3` 命令，改用 `py -3 scripts/preflight.py --json`。
 
-**判定标准（直接给结论，不要让用户自己猜）**：
-- **出口 IP**：必须为支持地区（如 `US`、`JP` 等）；若为 `CN`、`HK`、`MO` 等，标记为 ❌。注意：若终端运行在无网沙盒中导致 `curl` 报 `Could not resolve host`，不要误判为网络不通，结合 `utun` 状态并在 Step 1 浏览器阶段核实出口地区。
-- **TUN 模式**：若检测到 `utun` 接管了 `0/1` / `128.0/1` 或默认路由（Windows 检测到 `Up` 的虚拟网卡），标记为 ✅ 已开启；否则标记为 ❌ 未开启，提示用户去代理客户端打开 TUN 模式。
-- **客户端状态**：若在 `/Applications`（或 Windows 安装目录）检测到，标记为 ✅；若仅在桌面检测到，提示拖入 `/Applications`；若未找到，标记为 ❌。
+根据 JSON 结果直接分流：
+- `tun.status == "fail"` 或 `egress_ip.status == "fail"`：先明确指出哪项不达标（切换美国/日本节点或开启 TUN 模式），等用户回复「已改好」后重跑 `preflight.py --json` 复测通过再进入 Phase 1。
+- `egress_ip.status == "unknown_sandbox_or_offline"`：终端处于无网沙盒时不要误判网络不通，结合 `tun.status` 直接进入 Phase 1 由浏览器核实。
+- `antigravity_app.status == "warn"`（仅在桌面/下载目录）：记录待提示拖入 `/Applications`，不阻塞后续账号与订阅检查。
 
 ---
 
-## Step 1：浏览器全自动核查 Google 账号与地区
+## Phase 1：双引擎浏览器状态机（兼容有无 `ego-browser`）
 
-参考详情见 [account-and-region.md](references/account-and-region.md)。**不要把网址贴给用户让他自己打开看**，按以下流程由 Agent 自动操作浏览器检查：
+根据 `preflight.py` 返回的 `browser.engine` 自动选择执行引擎（参考 [account-and-region.md](references/account-and-region.md)）：
 
-1. **选择浏览器工具**：
-   - 若 Step 0 检测到 `ego-browser`，先运行 `ego-browser skill` 获取最新用法，并用 `ego-browser` 打开页面（可直接复用用户已登录的 Google 账号态）。
-   - 若未安装 `ego-browser`，调用内置 `browser` 子 Agent 打开页面（在 Antigravity 侧边栏内置面板中渲染）。
-   - 注意：Agent 无法直接读取用户日常使用的外部 Chrome 窗口会话；若用户自行截图提供了已登录的地区页面，可直接采信截图结果。
+### 路径 A：检测到 `ego-browser`（增强路径）
+1. 先执行 `ego-browser skill` 确认用法，再直接运行预置探测脚本：
+   ```bash
+   ego-browser nodejs < scripts/ego_probe.mjs
+   ```
+2. 根据输出 JSON 的 `state` 自动响应：
+   - `NEEDS_LOGIN` 或 `NEEDS_PAYMENTS_REAUTH`：脚本已停在登录/验证页并 `handOff()`；在 macOS 执行 `open -a "/Applications/ego lite.app"` 置顶窗口，**仅用一句话引导用户登录**（不先列一堆未登录原因），完成后重跑 `ego_probe.mjs`。
+   - 其他状态直接进入 Phase 2 汇总与推进。
 
-2. **登录态优先原则（先直达登录，不啰嗦原因）**：
-   - 访问 `https://policies.google.com/terms` 时，先检查页面是否处于已登录态（顶部无「登录 / Sign in」按钮，或访问 `https://one.google.com` 未跳到未登录介绍页 / `accounts.google.com`）。
-   - **若检测到未登录或触发 Google 身份重验证（如 `accounts.google.com/v3/signin/...`）**：
-     - **不要**先输出一堆未登录状态下的诊断结论和原因说明，也不要继续去扫其他需要登录的页面。
-     - 立即停在 Google 登录页并清理多余诊断标签页：走 `ego-browser` 时调用 `handOff()` 并将窗口切到前台（macOS 执行 `open -a "/Applications/ego lite.app"`）；走内置 `browser` 子 Agent 时直接停在内置面板的登录页。
-     - 仅用一句话引导用户直接在该页面完成登录，等用户登录完成后再一次性跑完后续检查并汇报完整结果。
-   - **若已登录**：全程不打断用户，一次性自动读完所有页面。
-
-3. **登录态下自动读取以下页面**：
-   - `https://policies.google.com/terms`：读取页面顶部的「国家/地区版本」。
-   - `https://one.google.com`：读取当前 Google One / Google AI 订阅状态（既用于在改区前排查旧区未到期订阅防清空，也用于判断用户是否已开通 Pro/Ultra 避免后续重复推销）。
-   - `https://payments.google.com`（**按浏览器能力分流**）：
-     - **仅在使用 `ego-browser` 时自动打开读取**付款资料国家/地区及绑卡状态。
-     - **使用内置 `browser` 子 Agent 时禁止访问 `payments.google.com`**（内置浏览器安全策略会硬性拦截支付类域名 `PAYMENT_PAGE_BLOCKED`）：若 `one.google.com` 已显示目标区有效订阅，则视为付款资料已生效；若尚未订阅，在汇总报告中简短提示用户在浏览器面板自行打开 `payments.google.com` 核对即可。
-   - **若条款地区不在支持区（例如显示中国大陆或香港）**：
-     - 自动打开 `https://policies.google.com/country-association-form`，尽可能替用户预选目标国家（United States 或 Japan）和「其他原因」，并填入英文申请理由（说明使用 Antigravity 和 Gemini 4），**停在提交按钮前交由用户确认并提交**（`ego-browser` 需同时置顶窗口并 `handOff()`）。
+### 路径 B：未安装 `ego-browser`（大多数用户的默认路径）
+1. **有宿主内置 `browser` 子 Agent 时**：
+   - 先打开 `https://policies.google.com/terms` 检查顶部是否已登录：
+     - **未登录**：不要输出长篇原因，直接停在登录页用一句话引导用户在内置浏览器面板完成 Google 登录，登录后继续同一会话。
+     - **已登录**：在同一次浏览器任务内顺次读取 `https://policies.google.com/terms`（国家/地区版本）、`https://one.google.com`（现有套餐）；若已开通 Pro/Ultra，顺便读取 `https://me.developers.google.com/benefits`（赠金状态）。
+   - **严禁让内置 `browser` 子 Agent 访问 `payments.google.com`**（会触发宿主硬拦截 `PAYMENT_PAGE_BLOCKED`）。凡需配置付款资料或结账绑卡时，使用本 Skill 的安全拉起脚本直接打开用户本机日常浏览器（通常已登录 Google 账号）：
+     ```bash
+     python3 scripts/open_url.py payments_settings
+     ```
+2. **纯 CLI 宿主（无浏览器自动化能力）**：
+   - 使用 `python3 scripts/open_url.py <preset>` 逐个在系统默认浏览器中打开当前卡点页（`terms` / `one_home` / `ai_plans` / `payments_settings` / `dev_benefits`），结合用户的口述或截图推进状态机。
 
 ---
 
-## Step 2：一次性输出完整诊断报告与精确修改指引
+## Phase 2：输出全量诊断清单并自动推进当前卡点
 
-完成 Step 0 和 Step 1 后，用简洁清单向用户汇报全部核查结果，**仅针对 ❌ 不满足条件的项目给出修改位置与动作**：
+一次性输出清晰清单（只对 `❌ / ⚠️` 给出动作）：
 
 ```markdown
-### 环境与账号核查结果
-- 网络出口 IP：✅ 美国 (US) / ❌ 当前为香港 (HK) → 请在代理客户端中切换至美国或日本节点
-- TUN 虚拟网卡：✅ 已接管路由 / ❌ 未开启 → 请在代理软件「设置」中开启 TUN 模式
-- 客户端安装：✅ 已安装于 /Applications / ⚠️ 仅在桌面检测到 → 拖入 /Applications / ❌ 未安装 → 前往 https://antigravity.google 下载（或由我帮你打开下载页）
-- Google 服务条款地区：✅ United States / ❌ 当前为 China → 浏览器已停在改区表单并填好英文理由，请核对后点击提交（审核约 1–2 小时）
-- Google AI 订阅状态：✅ 已开通 Google AI Pro / Ultra / ℹ️ 当前为 Free 免费版
-- 付款资料地区：✅ United States（或已通过有效美区订阅确认） / ❌ 未配置或地区不符 → 请在 payments.google.com 添加美国免税州（如俄勒冈）或日本账单地址
+### 环境与订阅状态
+- 网络出口与 TUN：✅ / ❌
+- Antigravity 客户端：✅ / ⚠️（拖入 /Applications） / ❌（自动打开下载页）
+- Google 服务条款地区：✅ United States / ❌（已自动预填改区表单）
+- Google AI 订阅状态：✅ Pro / Ultra / ℹ️ Free 或未订阅
+- 付款资料与开发者赠金：✅ 已生效 / ⏳ 待配置或待领取
 ```
 
-若有阻塞项（如网络未切美国、改区审核尚未通过），等待用户改完并回复「已改好」后，由 Agent **自动复测**确认变绿再往下走。
+然后按状态机优先级**自动把浏览器推进到当前第一个未完成卡点**：
+
+1. **卡点 1 — 条款地区不在支持区（如中国/香港/澳门）**：
+   - 先核对 `one.google.com` 是否有旧区未到期订阅（若有，提醒改区会清空剩余时长）。
+   - 自动打开 `https://policies.google.com/country-association-form`，预选 `United States`（或 `Japan`）与「其他原因」，填入申请使用 Antigravity 和 Gemini 4 的英文说明，**停在提交按钮前交由用户确认提交**（审核约 1–2 小时，通过后复测确认变绿）。
+
+2. **卡点 2 — 客户端未安装或登录报错拦截**（参考 [login-troubleshooting.md](references/login-troubleshooting.md)）：
+   - 未安装时打开 `https://antigravity.google`（或 `python3 scripts/open_url.py download`）。
+   - 遇 `Verify your account` 国际短信拦截时，自动打开 `https://myaccount.google.com/connections`（移除旧授权后用手机 Google App 的 Google Lens 扫码）或 `https://console.cloud.google.com`（右上角激活 Cloud Shell 走网页 `+86` 接码）。
+
+3. **卡点 3 — 尚未开通 Google AI Pro / Ultra 或需升级**（参考 [subscription-and-safety.md](references/subscription-and-safety.md)）：
+   - 先用一句话确认用户目标档位：**Pro（\$19.99/月，含 \$10/月赠金，主力推荐）** / **Ultra 5x（\$99.99/月，含 \$40/月赠金）** / **Ultra 20x（\$199.99/月，含 \$100/月赠金）**。
+   - 如尚未配置美区免税州（如俄勒冈）或日区付款资料：
+     - `ego-browser`：直接打开 `https://payments.google.com/gp/w/home/settings` 停在新增/编辑资料页并置顶交由用户填写；
+     - 无 `ego-browser`：执行 `python3 scripts/open_url.py payments_settings` 在用户本机默认浏览器直接拉起。
+   - 自动打开官方全档位页 `https://one.google.com/about/google-ai-plans/`（注意不要只停在可能隐藏 Ultra 的 `/plans`），定位到对应档位按钮交由用户用国内 **Visa / Mastercard 双币卡**完成结账（不支持纯银联卡）；若内置浏览器在结账页触发 `PAYMENT_REQUIRED`，立即提醒用户在面板内自行点击或执行 `python3 scripts/open_url.py ai_plans` 在系统默认浏览器完成。
+   - 用户回复「已付款」后，自动复测 `https://one.google.com` 确认套餐变更为 Pro/Ultra，无缝进入卡点 4。
+
+4. **卡点 4 — 激活每月开发者赠金（Pro \$10 / Ultra \$40–\$100）**：
+   - 未加入 Google Developer Program 时，自动打开 `https://me.developers.google.com/u/me` 引导先创建开发者档案（未加入前不补发）。
+   - 已加入时，直接打开 `https://me.developers.google.com/benefits`，提示用户选择 Google Cloud 结算账号并**勾选 `Always use this billing account`**（后续每月自动到账）；若页面给出兑换码，则自动打开 `https://console.cloud.google.com/billing/redeem`。
 
 ---
 
-## Step 3：安装、登录与验证拦截自动协助
+## Phase 3：收尾交付与防封红线
 
-参考详情见 [login-troubleshooting.md](references/login-troubleshooting.md)。
-
-1. **下载与启动**：若未安装客户端，使用浏览器打开 `https://antigravity.google`（或直接定位对应系统的官方下载链接）协助用户下载安装，安装完成后启动客户端点击登录。
-2. **若用户遇到 `Verify your account` 国际短信验证**（`+86` 手机号无法向美国短码发短信）：
-   - 自动用浏览器打开 `https://myaccount.google.com/connections`，告知用户先在此页面移除旧的 Google Antigravity 授权，再用手机官方 Google App（彩色 G 图标）的 Google Lens 扫屏幕二维码确认。
-   - 或自动用浏览器打开 `https://console.cloud.google.com`，提示用户点击右上角激活 Cloud Shell 触发网页端 `+86` 接码验证，验证完后完全退出重开 Antigravity。
-
----
-
-## Step 4：订阅档位选择、绑卡与赠金领用
-
-参考详情见 [subscription-and-safety.md](references/subscription-and-safety.md)。
-
-- **若 Step 1 已检测到用户开通了 Google AI Pro / Ultra**：直接跳过选档与绑卡，仅引导领取每月官方赠金（Pro \$10 / Ultra \$40–\$100）。
-- **若当前未订阅或需升级**：
-  1. **根据用户需求快速定档**：
-     - **Free**：含 Gemini 4 Hydrogen，适合轻度体验。
-     - **Google AI Pro**：个人日常主力，解锁 Gemini 4 Neon 与更高额度。
-     - **Google AI Ultra（5x / 20x）**：适合高频复杂工程与多 Agent 协作。
-  2. **自动直达付款与赠金页**：
-     - 用浏览器打开 Google One 套餐页停在对应档位，提示用户直接绑定国内正规银行的 **Visa 或 Mastercard 双币信用卡**完成付款（不支持纯银联卡）。
-     - 订阅完成后，用浏览器打开 **Google Developer Program** 页面，提示用户绑定结算账号并手动激活每月官方赠金（Pro \$10 / Ultra \$40–\$100）。
-
----
-
-## Step 5：防封红线提醒（仅在最终交付时确认）
-
-全部配置完成后，附带三条防封提示收尾：
+全部状态变绿（网络合规 + 客户端可用 + 目标订阅生效 + 赠金已领）后，关闭临时探测标签页，并附带三条防封红线收尾：
 1. 严禁将 Antigravity 的 OAuth 登录态反代或桥接给其他编程工具（防触发 `403 TOS_VIOLATION`）。
 2. 不使用抓包低价内购或第三方代管号。
 3. 日常固定使用美国或日本节点；若正常个人号误封，使用中文如实提交人工申诉。

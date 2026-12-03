@@ -46,10 +46,12 @@ Run antigravity-setup and report which setup requirements need attention.
 
 ## What the workflow covers
 
-1. **Local checks:** operating system, network egress, TUN routes, app location, and available browser tooling.
-2. **Account checks:** Google Terms region, subscription status, and payment-profile checks where the host's browser permits them.
-3. **A consolidated report:** the checks that passed, the checks that need attention, and the relevant next action.
-4. **Guided follow-up:** installation, sign-in troubleshooting, account-region review, and subscription guidance.
+1. **Deterministic local preflight (`scripts/preflight.py`):** Python 3 standard-library script checks OS, network egress (distinguishing sandboxed DNS from unsupported regions), TUN routes, desktop app location, and available browser tooling.
+2. **Dual-engine browser state machine:**
+   - **With `ego-browser`:** runs `scripts/ego_probe.mjs` to inspect login, Google Terms region, Google One plan, Payments profile country, and Google Developer Program benefits in one pass.
+   - **Without `ego-browser` (default for most users):** uses the host's built-in `browser` sub-agent for `policies.google.com/terms`, `one.google.com/about/google-ai-plans/`, and `me.developers.google.com/benefits`, and launches allowlisted payment/checkout URLs in the user's system browser via `scripts/open_url.py` to avoid built-in payment-domain blocks.
+   - **CLI-only hosts:** runs `scripts/preflight.py` and opens each official page step-by-step via `scripts/open_url.py`.
+3. **Guided subscription & developer credits closure:** navigates directly to `one.google.com/about/google-ai-plans/` (Plus / Pro / Ultra 5x / Ultra 20x), re-verifies subscription status after checkout, and walks through claiming monthly developer credits at `me.developers.google.com/benefits`.
 
 The repository also includes account-region change guidance. Availability and eligibility are determined by Google; the skill does not guarantee account approval, access, verification outcomes, or subscription benefits.
 
@@ -57,12 +59,11 @@ The repository also includes account-region change guidance. Availability and el
 
 | Item | Details |
 | --- | --- |
-| Host agent | Must support Agent Skills, shell commands, and suitable browser tools. Support for the skill format alone is not enough to run every check. |
-| Browser | The bundled instructions target `ego-browser` or Antigravity's built-in `browser` sub-agent. Other hosts require adaptation and validation. Login state and payment-page access depend on the host. |
-| macOS | End-to-end testing is reported in the project documentation. |
-| Windows | Diagnostic commands are included; validation on real devices is pending. |
-| Linux | Experimental: some commands and app paths still need adaptation. A complete Linux setup workflow has not been validated. |
-| Network | Local egress detection requests `ipinfo.io`; account checks use the Google pages documented in the skill. |
+| Local runtime | Python 3.10+ standard library only (`scripts/preflight.py`, `scripts/open_url.py`). Unit tests pass via `python3 -m unittest discover -s tests -v`. |
+| Browser | Dual-engine: `ego-browser` (optional enhanced mode) or host built-in `browser` sub-agent + system default browser fallback via `scripts/open_url.py` (allowlisted official Google/Antigravity hosts only). |
+| macOS | End-to-end verified on both `ego-browser` and non-`ego-browser` paths. |
+| Windows / Linux | Cross-platform Python preflight & URL opener included; real-device validation pending. |
+| Network | Local egress detection requests `ipinfo.io`; browser checks and `open_url.py` only access official Google and Antigravity domains. |
 | License | [MIT](./LICENSE) |
 
 The workflow pauses when the user needs to sign in, complete verification, submit an account-region form, or make a payment. Review [SKILL.md](./SKILL.md) and the supporting references before installation.
