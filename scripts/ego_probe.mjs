@@ -1,7 +1,7 @@
 // Reusable ego-browser probe script for antigravity-setup state machine.
 // Run with: ego-browser nodejs < /path/to/scripts/ego_probe.mjs
-// Short-circuits immediately when already subscribed to Pro/Ultra (skips payments.google.com
-// to avoid unnecessary Google sensitive-page re-authentication prompts).
+// Short-circuits immediately to ALL_READY when Terms region is valid and
+// Google AI Pro/Ultra is active (skips payments.google.com and Cloud Billing).
 
 const SPACE_NAME = "antigravity-setup-state-machine";
 const existing = (await listTaskSpaces()).find((s) => s.name === SPACE_NAME);
@@ -96,39 +96,18 @@ const unsupportedTerms =
   /(中国|China|香港|Hong Kong|澳门|Macau|Russia|俄罗斯)/i.test(terms.countryLine);
 
 // 3. SHORT-CIRCUIT: If already subscribed to Pro/Ultra and Terms region is valid,
-// DO NOT visit payments.google.com (avoids unnecessary sensitive re-auth prompt).
-// Only inspect Google Developer Program benefits and finish!
+// finish immediately. Do NOT visit payments.google.com or Cloud Billing/Developer Program
+// unless the user explicitly asks to claim optional monthly developer credits.
 if (!unsupportedTerms && (one.tier === "pro" || one.tier === "ultra")) {
-  await page.goto("https://me.developers.google.com/benefits", {
-    waitUntil: "domcontentloaded",
-    timeout: 20000,
-  });
-  await page.waitForTimeout(2500);
-  const devBenefits = await page.evaluate(() => {
-    const text = document.body?.innerText || "";
-    const url = location.href;
-    const creditsClaimed = /Applied|Claimed|Always use this billing account|已领取|已应用/i.test(text);
-    const needsJoin = /Join the program|Create your developer profile|加入计划/i.test(text);
-    return {
-      url,
-      title: document.title,
-      creditsClaimed,
-      needsJoin,
-      snippet: text.slice(0, 600),
-    };
-  });
-
-  const state = devBenefits.creditsClaimed ? "ALL_READY" : "SUBSCRIBED_CLAIM_CREDITS";
   console.log(
     JSON.stringify(
       {
         taskSpaceId: task.spaceId,
-        state,
+        state: "ALL_READY",
         shortCircuited: true,
         terms,
         one,
         payments: { skipped: true, reason: "already_subscribed_to_pro_or_ultra" },
-        devBenefits,
       },
       null,
       2
@@ -176,7 +155,6 @@ console.log(
       terms,
       one,
       payments,
-      devBenefits: null,
     },
     null,
     2
