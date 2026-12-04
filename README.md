@@ -5,6 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/jimmypeng-ai/antigravity-setup/releases"><img src="https://img.shields.io/github/v/release/jimmypeng-ai/antigravity-setup?style=flat-square&color=0EA5E9" alt="Release"></a>
+  <a href="https://skills.sh/jimmypeng-ai/antigravity-setup/antigravity-setup"><img src="https://img.shields.io/badge/skills.sh-indexed-111827?style=flat-square" alt="skills.sh"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B%20stdlib%20only-3B82F6?style=flat-square" alt="Python 3.10+ stdlib only">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-64748B?style=flat-square" alt="Platforms">
