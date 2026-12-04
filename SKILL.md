@@ -4,7 +4,7 @@ description: 全自动状态机引导用户从 0 到 1 完成 Google Antigravity
 license: MIT
 compatibility: 已在 macOS 完成端到端实测（含 ego-browser 与无 ego-browser 内置浏览器双路径）；Windows 与 Linux 已内置跨平台 Python 3 标准库诊断脚本，待更多实机验证。支持双引擎浏览器适配：有 ego-browser 时自动探测全部页面；无 ego-browser 时优先使用可读取 DOM 的浏览器工具（Chrome DevTools MCP 或宿主内置 browser 子 Agent），仅在支付页或纯 CLI 宿主下用 open_url.py 兜底。
 metadata:
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # Antigravity 全自动安装与订阅状态机
@@ -27,7 +27,8 @@ python3 scripts/preflight.py --json
 > Windows 若无 `python3` 命令，改用 `py -3 scripts/preflight.py --json`。
 
 根据 JSON 结果分流：
-- `tun.status == "fail"` 或 `egress_ip.status == "fail"`：先明确指出哪项不达标（切换美国/日本节点或开启 TUN 模式），等用户回复「已改好」后重跑 `preflight.py --json` 复测通过再进入 Phase 1。
+- `tun.status == "fail"`、`egress_ip.status == "fail"` 或 `egress_ipv6.status == "fail"`：先明确指出哪项不达标（切换美国/日本节点、开启 TUN 模式，或关闭/代理泄露至不支持地区的 IPv6 出口），等用户回复「已改好」后重跑 `preflight.py --json` 复测通过再进入 Phase 1。
+- `egress_ipv6.status == "warn"`（IPv6 与 IPv4 出口国家不一致）或 `env_overrides.status == "warn"`（存在 `ANTIGRAVITY_ENDPOINT` / `CLOUDCODE_API_ENDPOINT` 自定义覆盖）：记入诊断清单提醒排查，不阻塞正常未报错用户的后续探测。
 - `egress_ip.status == "unknown_sandbox_or_offline"`：终端处于无网沙盒时不要误判网络不通，结合 `tun.status` 直接进入 Phase 1 由浏览器核实。
 - `antigravity_app.status == "warn"`（仅在桌面/下载目录）：记录待提示拖入 `/Applications`，不阻塞后续账号与订阅检查。
 

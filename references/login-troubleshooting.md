@@ -1,13 +1,16 @@
 # 登录报错与验证拦截排障
 
-## 1. `User location is not supported for the API use.`
+## 1. `FAILED_PRECONDITION (code 400): User location is not supported for the API use.`
 
 **报错表现**：登录或发送对话时返回 `HTTP 400 Bad Request` / `FAILED_PRECONDITION`，提示 `User location is not supported for the API use.`。
 
 **排查顺序**：
-1. **检查出口 IP**：通过 `ipinfo.io` 确认当前公网出口不是 `CN`、`HK`、`MO` 等未开放地区（注意避开香港节点）。
-2. **开启 TUN 模式**：Antigravity 的后台服务进程（`language_server` / `Antigravity Helper`）可能不读取系统浏览器 HTTP 代理设置。需在代理客户端（如 Clash Verge、Surge、Shadowrocket 等）中开启 **TUN 模式（虚拟网卡）**，或在扩展脚本中匹配 `Antigravity` 进程路径强制走美国/日本节点。
-3. **重启客户端**：切换节点或开启 TUN 后，完全退出并重启 Antigravity 以清除旧连接缓存。
+1. **检查 IPv4 / IPv6 双栈出口**：运行 `python3 scripts/preflight.py`，确认 IPv4 出口不在 `CN`、`HK`、`MO`、`RU` 等未开放地区（避开香港节点）；同时检查 **IPv6 是否泄露至未开放地区或与 IPv4 地区不一致**。
+   - 若 IPv6 泄露或地区漂移：在代理客户端中将 IPv6 流量纳入代理或关闭系统 IPv6；Linux / VPS 环境可在 `/etc/gai.conf` 中提高 IPv4 优先级（`precedence ::ffff:0:0/96 100`）。
+2. **开启 TUN 模式**：Antigravity 的后台服务进程（`language_server` / `Antigravity Helper`）可能忽略终端 `HTTP_PROXY` / `HTTPS_PROXY` 环境变量。需在代理客户端中开启 **TUN 模式（虚拟网卡）**，或按进程规则将 `Antigravity` 路由至美国/日本节点。
+3. **排查自定义接口环境变量与残留会话缓存**：
+   - 检查是否残留过期的 `ANTIGRAVITY_ENDPOINT`、`CLOUDCODE_API_ENDPOINT` 或 `GEMINI_API_BASE_URL` 环境变量覆盖；
+   - 切换节点或开启 TUN 后，完全退出 Antigravity 并重开；若仍陷入旧态循环，可按需备份后清理本地会话目录（macOS：`~/.gemini`、`~/Library/Application Support/Antigravity`；Linux：`~/.gemini`、`~/.config/Antigravity`；Windows：`%USERPROFILE%\.gemini`、`%APPDATA%\Antigravity`）。
 
 ## 2. `Verify your account` 国际短信拦截
 
